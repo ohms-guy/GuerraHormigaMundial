@@ -1,0 +1,38 @@
+' Gambas module file
+
+' Gambas module file - MDimensiones.module
+
+Public Const ANCHO_BASE As Integer = 1920
+Public Const ALTO_BASE As Integer = 1080
+Public Const TAM As Integer = 10
+
+' Medidas de los tableros y fichas
+Public Const TAM_TABLERO As Integer = 460
+Public Const BORDE_MARCO As Integer = 10
+Public Const CELDA_PX As Integer = 44
+Public Const TAM_FICHA As Integer = 40
+
+' Posiciones centradas de los tableros (deja libres los arboles de las orillas)
+Public Const X_ROJO As Integer = 420
+Public Const X_AZUL As Integer = 1040
+Public Const Y_TABLERO As Integer = 175
+
+Public ESCALA As Float = 1.0
+
+Public Sub CalcularEscala()
+  Dim maxW As Integer
+  Dim maxH As Integer
+
+  maxW = Screen.AvailableWidth - 20
+  maxH = Screen.AvailableHeight - 40
+
+  If maxW < ANCHO_BASE Or maxH < ALTO_BASE Then
+    ESCALA = Min(maxW / ANCHO_BASE, maxH / ALTO_BASE)
+  Else
+    ESCALA = 1.0
+  Endif
+End
+
+Public Function Sx(valor As Integer) As Integer
+  Return CInt(Round(valor * ESCALA))
+End

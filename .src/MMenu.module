@@ -1,0 +1,92 @@
+' Gambas module file
+
+' Gambas module file - MMenu.module
+
+Public menuActivo As Boolean = True
+
+Private frmPadre As Form
+Private pnlFondo As Panel
+Private picFondo As PictureBox
+Private pnlCaja As Panel
+Private lblTitulo As Label
+Private btnEntrar As Button
+Private btnSalir As Button
+
+Public Sub InicializarMenu(formulario As Form)
+  Dim anchoVentana As Integer = MDimensiones.Sx(MDimensiones.ANCHO_BASE)
+  Dim altoVentana As Integer = MDimensiones.Sx(MDimensiones.ALTO_BASE)
+  Dim anchoCaja As Integer = MDimensiones.Sx(460)
+  Dim altoCaja As Integer = MDimensiones.Sx(300)
+  Dim rutaImg As String = Application.Path &/ "Imagenes_Juego" &/ "FondoMenu.png"
+
+  If Not Exist(rutaImg) Then
+    rutaImg = Application.Path &/ "imagenes_juego" &/ "FondoMenu.png"
+  Endif
+
+  frmPadre = formulario
+  menuActivo = True
+
+  ' === FONDO QUE CUBRE LA PANTALLA ===
+  pnlFondo = New Panel(formulario)
+  pnlFondo.Move(0, 0, anchoVentana, altoVentana)
+  pnlFondo.Background = &H241710&
+
+  picFondo = New PictureBox(pnlFondo)
+  picFondo.Move(0, 0, anchoVentana, altoVentana)
+  picFondo.Stretch = True
+  If Exist(rutaImg) Then
+    picFondo.Picture = Picture[rutaImg]
+  Endif
+
+  ' === CAJA CENTRAL DEL MINI MENÚ ===
+  pnlCaja = New Panel(pnlFondo)
+  pnlCaja.Move((anchoVentana - anchoCaja) \ 2, (altoVentana - altoCaja) \ 2, anchoCaja, altoCaja)
+  pnlCaja.Background = &H3E2723&
+  pnlCaja.Border = Border.Plain
+
+  ' === TÍTULO ===
+  lblTitulo = New Label(pnlCaja)
+  lblTitulo.Move(MDimensiones.Sx(20), MDimensiones.Sx(25), anchoCaja - MDimensiones.Sx(40), MDimensiones.Sx(50))
+  lblTitulo.Alignment = Align.Center
+  lblTitulo.Font = Font["Sans,Bold," & MDimensiones.Sx(20)]
+  lblTitulo.Foreground = &HFFD54F&
+  lblTitulo.Text = "GUERRA DE HORMIGUEROS"
+
+  ' === BOTÓN ENTRAR ===
+  btnEntrar = New Button(pnlCaja) As "BtnEntrar"
+  btnEntrar.Move(MDimensiones.Sx(80), MDimensiones.Sx(105), MDimensiones.Sx(300), MDimensiones.Sx(60))
+  btnEntrar.Text = "ENTRAR"
+  btnEntrar.Font = Font["Sans,Bold," & MDimensiones.Sx(16)]
+  btnEntrar.Background = &H2E7D32&
+  btnEntrar.Foreground = Color.White
+
+  ' === BOTÓN SALIR ===
+  btnSalir = New Button(pnlCaja) As "BtnSalir"
+  btnSalir.Move(MDimensiones.Sx(80), MDimensiones.Sx(190), MDimensiones.Sx(300), MDimensiones.Sx(60))
+  btnSalir.Text = "SALIR"
+  btnSalir.Font = Font["Sans,Bold," & MDimensiones.Sx(16)]
+  btnSalir.Background = &HC62828&
+  btnSalir.Foreground = Color.White
+
+  pnlCaja.Raise()
+  pnlFondo.Raise()
+End
+
+Public Sub MostrarMenu()
+  menuActivo = True
+  pnlFondo.Visible = True
+  pnlFondo.Raise()
+End
+
+Public Sub OcultarMenu()
+  menuActivo = False
+  pnlFondo.Visible = False
+End
+
+Public Sub BtnEntrar_Click()
+  OcultarMenu()
+End
+
+Public Sub BtnSalir_Click()
+  frmPadre.Close()
+End

@@ -1,0 +1,41 @@
+' Gambas module file
+
+' Gambas module file - MRecursos.module
+
+Private Const CARPETA_IMG As String = "Imagenes_Juego"
+
+Public picFondoGeneral As Picture
+Public picTableroAzul As Picture
+Public picTableroRojo As Picture
+Public picHormigaAzul As Picture
+Public picImpacto As Picture
+Public picFallo As Picture
+
+Public Sub CargarTodo()
+  Dim tamFicha As Integer = MDimensiones.Sx(MDimensiones.TAM_FICHA)
+  Dim rutaBase As String = Application.Path &/ CARPETA_IMG
+
+  If Not Exist(rutaBase) Then
+    rutaBase = Application.Path &/ "imagenes_juego"
+  Endif
+
+  If Exist(rutaBase &/ "fondo1.jpg") Then
+    picFondoGeneral = Picture[rutaBase &/ "fondo1.jpg"]
+  Endif
+
+  ' Carga MarcoPrueba.png en ambos tableros
+  If Exist(rutaBase &/ "MarcoPrueba.png") Then
+    picTableroAzul = Picture[rutaBase &/ "MarcoPrueba.png"]
+    picTableroRojo = Picture[rutaBase &/ "MarcoPrueba.png"]
+  Endif
+
+  If Exist(rutaBase &/ "hormiga_azul.png") Then
+    picHormigaAzul = Picture[rutaBase &/ "hormiga_azul.png"].Image.Stretch(tamFicha, tamFicha).Picture
+  Endif
+  If Exist(rutaBase &/ "impacto.png") Then
+    picImpacto = Picture[rutaBase &/ "impacto.png"].Image.Stretch(tamFicha, tamFicha).Picture
+  Endif
+  If Exist(rutaBase &/ "fallo.png") Then
+    picFallo = Picture[rutaBase &/ "fallo.png"].Image.Stretch(tamFicha, tamFicha).Picture
+  Endif
+End

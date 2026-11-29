@@ -1,0 +1,182 @@
+' Gambas module file
+
+Public Const TOTAL_CASILLAS As Integer = 17
+
+' Tableros: "0" vacio, "1".."5" unidad, "X" impacto, "O" fallo
+Public matAzul As String[]
+Public matRojo As String[]
+
+Public unidades As Integer[] = [5, 4, 3, 3, 2]
+Public nombresUnidades As String[] = ["Camara de la Reina", "Columna de Soldados", "Tunel de Obreras", "Nido de Larvas", "Exploradoras"]
+Public vidasAzul As Integer[]
+Public vidasRojo As Integer[]
+
+Public impactosAzul As Integer
+Public impactosRojo As Integer
+Public juegoActivo As Boolean
+
+Public Sub ReiniciarLogica()
+  Dim f As Integer
+  Dim c As Integer
+  Dim i As Integer
+  Dim tam As Integer = MDimensiones.TAM
+
+  Randomize
+
+  matAzul = New String[tam, tam]
+  matRojo = New String[tam, tam]
+  vidasAzul = New Integer[unidades.Count]
+  vidasRojo = New Integer[unidades.Count]
+
+  For i = 0 To unidades.Max
+    vidasAzul[i] = unidades[i]
+    vidasRojo[i] = unidades[i]
+  Next
+
+  impactosAzul = 0
+  impactosRojo = 0
+  juegoActivo = True
+
+  For f = 0 To tam - 1
+    For c = 0 To tam - 1
+      matAzul[f, c] = "0"
+      matRojo[f, c] = "0"
+    Next
+  Next
+
+  ColocarUnidades(matAzul)
+  ColocarUnidades(matRojo)
+End
+
+Private Sub ColocarUnidades(tablero As String[])
+  Dim i As Integer
+  Dim intento As Integer
+  Dim f As Integer
+  Dim c As Integer
+  Dim horizontal As Boolean
+  Dim maxTam As Integer = MDimensiones.TAM
+
+  For i = 0 To unidades.Max
+    For intento = 1 To 500
+      f = Rand(0, maxTam - 1)
+      c = Rand(0, maxTam - 1)
+      horizontal = (Rand(0, 1) = 0)
+
+      If CabeUnidad(tablero, f, c, unidades[i], horizontal) Then
+        DibujarUnidadEnMatriz(tablero, f, c, unidades[i], horizontal, CStr(i + 1))
+        Break
+      Endif
+    Next
+  Next
+End
+
+Private Function CabeUnidad(tablero As String[], f As Integer, c As Integer, largo As Integer, horizontal As Boolean) As Boolean
+  Dim paso As Integer
+  Dim maxTam As Integer = MDimensiones.TAM
+
+  For paso = 0 To largo - 1
+    If horizontal Then
+      If c + paso >= maxTam Then Return False
+      If tablero[f, c + paso] <> "0" Then Return False
+    Else
+      If f + paso >= maxTam Then Return False
+      If tablero[f + paso, c] <> "0" Then Return False
+    Endif
+  Next
+
+  Return True
+End
+
+Private Sub DibujarUnidadEnMatriz(tablero As String[], f As Integer, c As Integer, largo As Integer, horizontal As Boolean, codigo As String)
+  Dim paso As Integer
+
+  For paso = 0 To largo - 1
+    If horizontal Then
+      tablero[f, c + paso] = codigo
+    Else
+      tablero[f + paso, c] = codigo
+    Endif
+  Next
+End
+
+Public Function CoordTexto(f As Integer, c As Integer) As String
+  Dim letras As String[] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]
+  Return letras[f] & (c + 1)
+End
+
+' Disparo del jugador sobre el tablero rojo
+Public Function DispararJugador(f As Integer, c As Integer) As String
+  Dim valor As String = matRojo[f, c]
+
+  If valor = "X" Or valor = "O" Then Return ""
+
+  If valor = "0" Then
+    matRojo[f, c] = "O"
+    Return "[AZUL] Ataque en " & CoordTexto(f, c) & " -> Solo tierra vacia."
+  Endif
+
+  matRojo[f, c] = "X"
+  impactosAzul += 1
+  Return ResolverImpacto(valor, vidasRojo, f, c, True)
+End
+
+' Disparo de la CPU sobre el tablero azul
+Public Function TurnoCPU() As String
+  Dim f As Integer
+  Dim c As Integer
+  Dim intento As Integer
+  Dim valor As String
+  Dim maxTam As Integer = MDimensiones.TAM
+
+  f = 0
+  c = 0
+
+  For intento = 1 To 500
+    f = Rand(0, maxTam - 1)
+    c = Rand(0, maxTam - 1)
+    If matAzul[f, c] <> "X" And matAzul[f, c] <> "O" Then Break
+  Next
+
+  If matAzul[f, c] = "X" Or matAzul[f, c] = "O" Then
+    For f = 0 To maxTam - 1
+      For c = 0 To maxTam - 1
+        If matAzul[f, c] <> "X" And matAzul[f, c] <> "O" Then
+          Goto CasillaLista
+        Endif
+      Next
+    Next
+  Endif
+
+CasillaLista:
+  valor = matAzul[f, c]
+
+  If valor = "0" Then
+    matAzul[f, c] = "O"
+    Return "[ROJO] Ataque enemigo en " & CoordTexto(f, c) & " -> Fallaron en la tierra."
+  Endif
+
+  matAzul[f, c] = "X"
+  impactosRojo += 1
+  Return ResolverImpacto(valor, vidasAzul, f, c, False)
+End
+
+Private Function ResolverImpacto(codigoUnidad As String, vidas As Integer[], f As Integer, c As Integer, ataqueDeAzul As Boolean) As String
+  Dim idx As Integer = CInt(codigoUnidad) - 1
+  Dim coord As String = CoordTexto(f, c)
+
+  vidas[idx] -= 1
+
+  If ataqueDeAzul Then
+    If vidas[idx] = 0 Then
+      Return "[AZUL] IMPACTO CRITICO en " & coord & "! Destruiste: " & nombresUnidades[idx] & "!"
+    Else
+      Return "[AZUL] Impacto en " & coord & "! Hormiga roja eliminada."
+    Endif
+  Else
+    If vidas[idx] = 0 Then
+      Return "[ROJO] ALERTA en " & coord & "! El enemigo destruyo tu " & nombresUnidades[idx] & "!"
+    Else
+      Return "[ROJO] Te atacaron en " & coord & "! Perdiste una hormiga."
+    Endif
+  Endif
+End

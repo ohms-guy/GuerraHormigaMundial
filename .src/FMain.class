@@ -1,0 +1,260 @@
+' Gambas class file
+
+Private celAzul As PictureBox[]
+Private celRojo As PictureBox[]
+
+Private pbFondoGeneral As PictureBox
+Private lblTitulo As Label
+Private lblMarcador As Label
+Private txtLog As TextArea
+Private pnlBotones As Panel
+Private btnReiniciar As Button
+
+Public Sub Form_Open()
+  MDimensiones.CalcularEscala()
+
+  Me.Title = "Guerra de Hormigueros: Azul vs Rojo"
+  Me.Width = MDimensiones.Sx(MDimensiones.ANCHO_BASE)
+  Me.Height = MDimensiones.Sx(MDimensiones.ALTO_BASE)
+  Me.Resizable = False
+  Me.Background = &H241710&
+  Me.Center()
+
+  MRecursos.CargarTodo()
+  ArmarPantalla()
+  MMenu.InicializarMenu(Me)
+  NuevaPartida()
+End
+
+Private Sub ArmarPantalla()
+  Dim f As Integer
+  Dim c As Integer
+  Dim tamTablero As Integer = MDimensiones.Sx(MDimensiones.TAM_TABLERO)
+  Dim bordeMarco As Integer = MDimensiones.Sx(MDimensiones.BORDE_MARCO)
+  Dim celdaPx As Integer = MDimensiones.Sx(MDimensiones.CELDA_PX)
+  Dim xAzul As Integer = MDimensiones.Sx(MDimensiones.X_AZUL)
+  Dim xRojo As Integer = MDimensiones.Sx(MDimensiones.X_ROJO)
+  Dim yTablero As Integer = MDimensiones.Sx(MDimensiones.Y_TABLERO)
+  Dim letras As String[] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]
+
+  ' Fondo general
+  pbFondoGeneral = New PictureBox(Me)
+  pbFondoGeneral.Move(0, 0, MDimensiones.Sx(MDimensiones.ANCHO_BASE), MDimensiones.Sx(MDimensiones.ALTO_BASE))
+  pbFondoGeneral.Stretch = True
+  If MRecursos.picFondoGeneral <> Null Then
+    pbFondoGeneral.Picture = MRecursos.picFondoGeneral
+  Else
+    pbFondoGeneral.Background = &H241710&
+  Endif
+
+  ' Titulo y marcador
+  lblTitulo = New Label(Me)
+  lblTitulo.Move(0, MDimensiones.Sx(16), MDimensiones.Sx(1920), MDimensiones.Sx(42))
+  lblTitulo.Alignment = Align.Center
+  lblTitulo.Font = Font["Sans,Bold," & MDimensiones.Sx(24)]
+  lblTitulo.Foreground = &HFFF3E0&
+  lblTitulo.Text = "GUERRA DE HORMIGUEROS: COLONIA AZUL vs COLONIA ROJA"
+
+  lblMarcador = New Label(Me)
+  lblMarcador.Move(0, MDimensiones.Sx(62), MDimensiones.Sx(1920), MDimensiones.Sx(30))
+  lblMarcador.Alignment = Align.Center
+  lblMarcador.Font = Font["Sans,Bold," & MDimensiones.Sx(15)]
+  lblMarcador.Foreground = &HFFD54F&
+
+  ' Nombres de cada tablero
+  Dim lblIzq As New Label(Me)
+  lblIzq.Move(xAzul, MDimensiones.Sx(130), tamTablero, MDimensiones.Sx(28))
+  lblIzq.Alignment = Align.Center
+  lblIzq.Font = Font["Sans,Bold," & MDimensiones.Sx(15)]
+  lblIzq.Foreground = &H64B5F6&
+  lblIzq.Text = "HORMIGUERO AZUL (Tu Colonia)"
+
+  Dim lblDer As New Label(Me)
+  lblDer.Move(xRojo, MDimensiones.Sx(130), tamTablero, MDimensiones.Sx(28))
+  lblDer.Alignment = Align.Center
+  lblDer.Font = Font["Sans,Bold," & MDimensiones.Sx(15)]
+  lblDer.Foreground = &HE57373&
+  lblDer.Text = "HORMIGUERO ROJO (Haz clic para atacar)"
+
+  ' Numeros (1 a 10) arriba de cada tablero
+  For c = 0 To MDimensiones.TAM - 1
+    CrearEtiquetaCoord(xAzul + bordeMarco + c * celdaPx, MDimensiones.Sx(162), celdaPx, MDimensiones.Sx(22), CStr(c + 1))
+    CrearEtiquetaCoord(xRojo + bordeMarco + c * celdaPx, MDimensiones.Sx(162), celdaPx, MDimensiones.Sx(22), CStr(c + 1))
+  Next
+
+  ' Letras (A a J) a la izquierda de cada tablero
+  For f = 0 To MDimensiones.TAM - 1
+    CrearEtiquetaCoord(xAzul - MDimensiones.Sx(28), yTablero + bordeMarco + f * celdaPx, MDimensiones.Sx(24), celdaPx, letras[f])
+    CrearEtiquetaCoord(xRojo - MDimensiones.Sx(28), yTablero + bordeMarco + f * celdaPx, MDimensiones.Sx(24), celdaPx, letras[f])
+  Next
+
+  ' Marcos / fondos de los tableros
+  Dim extraAncho As Integer = MDimensiones.Sx(55)
+  Dim extraAlto As Integer = MDimensiones.Sx(35)
+
+  Dim pbFondoAzul As New PictureBox(Me)
+  pbFondoAzul.Move(xAzul - extraAncho, yTablero - extraAlto, tamTablero + extraAncho * 2, tamTablero + extraAlto * 2)
+  pbFondoAzul.Stretch = True
+  If MRecursos.picTableroAzul <> Null Then
+    pbFondoAzul.Picture = MRecursos.picTableroAzul
+  Else
+    pbFondoAzul.Background = &H1565C0&
+  Endif
+
+  Dim pbFondoRojo As New PictureBox(Me)
+  pbFondoRojo.Move(xRojo - extraAncho, yTablero - extraAlto, tamTablero + extraAncho * 2, tamTablero + extraAlto * 2)
+  pbFondoRojo.Stretch = True
+  If MRecursos.picTableroRojo <> Null Then
+    pbFondoRojo.Picture = MRecursos.picTableroRojo
+  Else
+    pbFondoRojo.Background = &HB71C1C&
+  Endif
+
+  ' Casillas de ambos tableros
+  celAzul = New PictureBox[MDimensiones.TAM, MDimensiones.TAM]
+  celRojo = New PictureBox[MDimensiones.TAM, MDimensiones.TAM]
+
+  For f = 0 To MDimensiones.TAM - 1
+    For c = 0 To MDimensiones.TAM - 1
+      celAzul[f, c] = CrearCasilla(xAzul, yTablero, bordeMarco, celdaPx, f, c, False)
+      celRojo[f, c] = CrearCasilla(xRojo, yTablero, bordeMarco, celdaPx, f, c, True)
+    Next
+  Next
+
+  ' Boton reiniciar
+  pnlBotones = New Panel(Me)
+  pnlBotones.Move(MDimensiones.Sx(460), MDimensiones.Sx(710), MDimensiones.Sx(1000), MDimensiones.Sx(160))
+  pnlBotones.Background = Color.Transparent
+
+  btnReiniciar = New Button(pnlBotones) As "BtnReiniciar"
+  btnReiniciar.Move(MDimensiones.Sx(400), MDimensiones.Sx(15), MDimensiones.Sx(200), MDimensiones.Sx(44))
+  btnReiniciar.Text = "Nueva Partida"
+  btnReiniciar.Font = Font["Sans,Bold," & MDimensiones.Sx(12)]
+  btnReiniciar.Background = &H5D4037&
+  btnReiniciar.Foreground = Color.White
+
+  ' Caja de mensajes
+  txtLog = New TextArea(Me)
+  txtLog.Move(MDimensiones.Sx(680), MDimensiones.Sx(965), MDimensiones.Sx(560), MDimensiones.Sx(65))
+  txtLog.ReadOnly = True
+  txtLog.Font = Font["Monospace," & MDimensiones.Sx(10)]
+  txtLog.Background = &H170E09&
+  txtLog.Foreground = &HFFE0B2&
+End
+
+Private Sub CrearEtiquetaCoord(x As Integer, y As Integer, w As Integer, h As Integer, texto As String)
+  Dim lbl As New Label(Me)
+  lbl.Move(x, y, w, h)
+  lbl.Alignment = Align.Center
+  lbl.Font = Font["Sans,Bold," & MDimensiones.Sx(10)]
+  lbl.Foreground = &HBCAAA4&
+  lbl.Text = texto
+End
+
+Private Function CrearCasilla(xBase As Integer, yBase As Integer, borde As Integer, celdaPx As Integer, f As Integer, c As Integer, esRoja As Boolean) As PictureBox
+  Dim pb As PictureBox
+  Dim margen As Integer = MDimensiones.Sx(2)
+  Dim recorte As Integer = MDimensiones.Sx(4)
+
+  If esRoja Then
+    pb = New PictureBox(Me) As "CeldaRoja"
+    pb.Mouse = Mouse.Pointing
+    pb.Tag = f & "," & c
+  Else
+    pb = New PictureBox(Me)
+  Endif
+
+  pb.Move(xBase + borde + c * celdaPx + margen, yBase + borde + f * celdaPx + margen, celdaPx - recorte, celdaPx - recorte)
+  pb.Alignment = Align.Center
+  pb.Border = Border.Plain
+  Return pb
+End
+
+Private Sub NuevaPartida()
+  MJuego.ReiniciarLogica()
+  RefrescarTodo()
+  txtLog.Text = ">>> NUEVA BATALLA INICIADA. Haz clic en cualquier cuadro del Hormiguero Rojo para atacar." & gb.NewLine
+End
+
+Public Sub CeldaRoja_MouseDown()
+  Dim partes As String[]
+  Dim f As Integer
+  Dim c As Integer
+  Dim msg As String
+
+  If Not MJuego.juegoActivo Or MMenu.menuActivo Then Return
+  If Not Mouse.Left Then Return
+
+  partes = Split(Last.Tag, ",")
+  f = CInt(partes[0])
+  c = CInt(partes[1])
+
+  ' Ataque del jugador
+  msg = MJuego.DispararJugador(f, c)
+  If msg = "" Then Return
+
+  EscribirLog(msg)
+  RefrescarTodo()
+
+  If MJuego.impactosAzul >= MJuego.TOTAL_CASILLAS Then
+    MJuego.juegoActivo = False
+    EscribirLog("VICTORIA TOTAL! El Hormiguero Azul conquisto el territorio enemigo.")
+    Message.Info("Victoria! El Hormiguero Azul destruyo al Hormiguero Rojo.", "Aceptar")
+    Return
+  Endif
+
+  ' Ataque de la CPU
+  msg = MJuego.TurnoCPU()
+  EscribirLog(msg)
+  RefrescarTodo()
+
+  If MJuego.impactosRojo >= MJuego.TOTAL_CASILLAS Then
+    MJuego.juegoActivo = False
+    EscribirLog("DERROTA! El Hormiguero Rojo invadio toda tu colonia.")
+    Message.Warning("Derrota! El Hormiguero Rojo destruyo tu colonia.", "Aceptar")
+  Endif
+End
+
+Private Sub RefrescarTodo()
+  Dim f As Integer
+  Dim c As Integer
+
+  For f = 0 To MDimensiones.TAM - 1
+    For c = 0 To MDimensiones.TAM - 1
+      PintarCasilla(celAzul[f, c], MJuego.matAzul[f, c], True)
+      PintarCasilla(celRojo[f, c], MJuego.matRojo[f, c], False)
+    Next
+  Next
+
+  lblMarcador.Text = "BAJAS INFLIGIDAS  |  COLONIA AZUL: " & MJuego.impactosAzul & "/" & MJuego.TOTAL_CASILLAS & "   vs   COLONIA ROJA: " & MJuego.impactosRojo & "/" & MJuego.TOTAL_CASILLAS
+End
+
+Private Sub PintarCasilla(pb As PictureBox, estado As String, mostrarHormigas As Boolean)
+  Select Case estado
+    Case "0"
+      pb.Picture = Null
+      pb.Background = Color.Transparent
+    Case "1", "2", "3", "4", "5"
+      If mostrarHormigas Then
+        pb.Picture = MRecursos.picHormigaAzul
+        If MRecursos.picHormigaAzul = Null Then pb.Background = &H1E88E5&
+      Else
+        pb.Picture = Null
+        pb.Background = Color.Transparent
+      Endif
+    Case "X"
+      pb.Picture = MRecursos.picImpacto
+      If MRecursos.picImpacto = Null Then pb.Background = &HD32F2F&
+    Case "O"
+      pb.Picture = MRecursos.picFallo
+      If MRecursos.picFallo = Null Then pb.Background = &H8D6E63&
+  End Select
+End
+
+Private Sub EscribirLog(texto As String)
+  txtLog.Text = texto & gb.NewLine & txtLog.Text
+End
+
+Public Sub BtnReiniciar_Click()
+  NuevaPartida()
+End
